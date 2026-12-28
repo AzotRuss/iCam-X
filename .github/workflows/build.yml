@@ -1,0 +1,15 @@
+name: Build IPA
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - run: xcodebuild -project MaskCam.xcodeproj -target MaskCam -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/out" build
+      - run: mkdir Payload && cp -R out/Release-iphoneos/MaskCam.app Payload/ && zip -r MaskCam.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MaskCam
+          path: MaskCam.ipa
