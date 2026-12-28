@@ -1,0 +1,16 @@
+name: Build EXE
+on: workflow_dispatch
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyinstaller "opencv-python<5" pyvirtualcam numpy pillow
+      - run: pyinstaller --onefile --name MaskCam --collect-data cv2 --collect-all pyvirtualcam maskcam.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MaskCam-Windows
+          path: dist/MaskCam.exe
