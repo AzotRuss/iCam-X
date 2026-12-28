@@ -1,0 +1,17 @@
+name: MaskCam
+targets:
+  MaskCam:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources: [App.swift]
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Маски
+        UILaunchScreen: {}
+        NSCameraUsageDescription: Камера нужна для масок.
+        NSPhotoLibraryAddUsageDescription: Чтобы сохранять фото.
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.example.maskcam
+      TARGETED_DEVICE_FAMILY: "1"
