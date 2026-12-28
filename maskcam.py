@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 import pyvirtualcam
 import shutil
+import threading
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 # В EXE папка масок лежит рядом с самим EXE
@@ -111,17 +112,50 @@ def pick_mask():
     return bool(path)
 
 
+class Phone:
+    """Читает видео с айфона и хранит только свежий кадр, чтобы не копилась задержка."""
+
+    def __init__(self, ip):
+        self.cap = cv2.VideoCapture(f"http://{ip}:8080")
+        self.ok, self.frame = self.cap.read()
+        self.new = threading.Event()
+        self.new.set()
+        self.running = True
+        self.thread = threading.Thread(target=self.loop, daemon=True)
+        self.thread.start()
+
+    def loop(self):
+        while self.running and self.ok:
+            self.ok, frame = self.cap.read()
+            if self.ok:
+                self.frame = frame
+            self.new.set()
+
+    def read(self):
+        if not self.new.wait(5):
+            return False, None
+        self.new.clear()
+        return self.ok, self.frame.copy() if self.ok else None
+
+    def release(self):
+        self.running = False
+        self.thread.join(1)
+        self.cap.release()
+
+
 def main():
-    cam = cv2.VideoCapture(0)
-    cam.set(cv2.CAP_PROP_FRAME_WIDTH, 960)
-    cam.set(cv2.CAP_PROP_FRAME_HEIGHT, 540)
+    ip = input("IP айфона (или просто Enter для веб-камеры): ").strip()
+    cam = Phone(ip) if ip else cv2.VideoCapture(0)
+    if not ip:
+        cam.set(cv2.CAP_PROP_FRAME_WIDTH, 960)
+        cam.set(cv2.CAP_PROP_FRAME_HEIGHT, 540)
     ok, frame = cam.read()
     if not ok:
         sys.exit("Камера не найдена или занята другой программой.")
     h, w = frame.shape[:2]
     finder = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
     masks = load_masks()
-    current, scale, shift = min(1, len(masks) - 1), 1.3, 0.0
+    current, scale, shift = 0 if ip else min(1, len(masks) - 1), 1.3, 0.0
     faces, count = [], 0
     font, hits, clicked = get_font(22), {}, []
     tab, page, index, mirror = "masks", 0, 0, True
